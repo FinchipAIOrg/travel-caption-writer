@@ -1,0 +1,7 @@
+{
+  "platform": "generic",
+  "trip": {
+    "destinations": ["清迈"],
+    "total_days": 4
+  }
+}

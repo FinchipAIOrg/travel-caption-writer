@@ -1,0 +1,7 @@
+{
+  "platform": "wechat_moments",
+  "trip": {
+    "destinations": ["西安"],
+    "total_days": 2
+  }
+}

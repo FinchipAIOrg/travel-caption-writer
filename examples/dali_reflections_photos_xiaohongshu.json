@@ -1,0 +1,30 @@
+{
+  "platform": "xiaohongshu",
+  "trip": {
+    "destinations": ["大理"],
+    "total_days": 3,
+    "days": [
+      {
+        "city": "大理",
+        "stops": [
+          {"name": "洱海生态廊道", "category": "nature"},
+          {"name": "人民路小吃街", "category": "food"}
+        ]
+      },
+      {
+        "city": "大理",
+        "stops": [
+          {"name": "崇圣寺三塔", "category": "landmark"}
+        ]
+      }
+    ]
+  },
+  "reflections": [
+    "骑车环了半天洱海，风大到帽子飞了两次，但真的开心",
+    "路边随便一家小吃摊都比想象中好吃，人均没超过30"
+  ],
+  "photos": [
+    {"stop": "洱海生态廊道", "description": "傍晚骑车时拍到的晚霞，天和海一个颜色"},
+    {"stop": "人民路小吃街", "description": "手里拿着烤乳扇的自拍，笑得很傻"}
+  ]
+}

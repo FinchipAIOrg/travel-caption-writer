@@ -1,0 +1,52 @@
+{
+  "platform": "wechat_moments",
+  "trip": {
+    "destinations": ["东京", "京都"],
+    "total_days": 5,
+    "days": [
+      {
+        "city": "东京",
+        "stops": [
+          {"name": "浅草寺", "category": "landmark"},
+          {"name": "筑地场外市场", "category": "food"},
+          {"name": "涩谷天空", "category": "landmark"}
+        ]
+      },
+      {
+        "city": "东京",
+        "stops": [
+          {"name": "明治神宫", "category": "landmark"},
+          {"name": "原宿竹下通", "category": "shopping"}
+        ]
+      },
+      {
+        "city": "京都",
+        "stops": [
+          {"name": "伏见稻荷大社", "category": "landmark"},
+          {"name": "锦市场", "category": "food"}
+        ]
+      },
+      {
+        "city": "京都",
+        "stops": [
+          {"name": "岚山竹林", "category": "nature"},
+          {"name": "清水寺", "category": "landmark"}
+        ]
+      },
+      {
+        "city": "京都",
+        "stops": [
+          {"name": "祇园花见小路", "category": "culture"}
+        ]
+      }
+    ]
+  },
+  "reflections": [
+    "第一次看到富士山日出，整个人都安静了",
+    "在岚山竹林里走的时候突然就不想说话了，风声比什么都好听"
+  ],
+  "photos": [
+    {"stop": "浅草寺", "description": "红色灯笼下拍的人像，光线正好"},
+    {"stop": "伏见稻荷大社", "description": "一路的红色鸟居，拍到没有人的一瞬间"}
+  ]
+}

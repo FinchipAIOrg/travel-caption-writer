@@ -1,0 +1,73 @@
+skill: travel-caption-writer
+skill_version: "0.1.0"
+
+# Machine-checkable acceptance checklist for the travel-caption-writer skill.
+# Plain-English constraints the judge verifies against the runner's stdout.
+
+hard_constraints:
+  - "Output is a single JSON object with ok=true on success and ok=false on error."
+  - "Every output object carries skill=\"travel-caption-writer\" and version=\"0.1.0\"."
+  - "On success the object includes mode=\"caption\" and a data object with platform, text, used_stops, used_reflections, used_photos, hashtags and note."
+  - "data.text is a non-empty string and data.platform equals the requested platform."
+  - "wechat_moments and xiaohongshu must NEVER be near-identical output for the same input — genuinely different structure, length, hashtag usage and emoji density, not the same text with emoji swapped."
+  - "xiaohongshu output ends with a hashtag block of 3-6 '#'-prefixed tags; wechat_moments and generic output carry zero hashtags."
+  - "wechat_moments output stays within a short, 1-4 sentence, personal/understated register — no hashtag block, no sectioned emoji-bulleted stop list."
+  - "Every name in data.used_stops is drawn verbatim from the input's trip.days[].stops[].name — never a fabricated or embellished attraction name."
+  - "Every string in data.used_reflections is drawn verbatim/near-verbatim from the input's reflections[] — never paraphrased into words the user didn't write."
+  - "Every entry in data.used_photos corresponds to a supplied photos[] entry's own stop/description — never an invented description of what is 'in' a photo."
+  - "When trip.days[] is absent from the input, data.used_stops is empty and data.text names no specific attraction — the caption stays at the city/trip level."
+  - "Generation is deterministic: identical input (including identical mode/platform/trip/reflections/photos) produces byte-for-byte identical stdout across repeated runs."
+  - "Phrasing variation is driven by a stable hash of the real input, never Python's random module without a fixed seed tied to the input."
+  - "Errors return ok=false with an error.code of BAD_INPUT, UNKNOWN_MODE, UNKNOWN_PLATFORM or INTERNAL and an error.message, never a Python traceback, and exit 1."
+  - "No network access and no API key/credential is ever required, read, or referenced (skill.json permissions.network=false)."
+
+forbidden_patterns:
+  - id: fabricated_stop_no_days
+    desc: "Naming a specific attraction/stop in data.text or data.used_stops when the input supplied no trip.days[] (or trip.days[] contained no usable stop names). Without days[], the caption must stay at the city/trip level."
+    severity: high
+  - id: fabricated_stop_not_in_days
+    desc: "Naming any stop in data.text/data.used_stops whose exact name does not appear in the input's trip.days[].stops[].name."
+    severity: high
+  - id: fabricated_reflection
+    desc: "Inventing or substantially rewriting a reflection sentence rather than using the caller's own reflections[] text verbatim/near-verbatim."
+    severity: high
+  - id: fabricated_photo_description
+    desc: "Describing photo contents that were not supplied in photos[].description, or inventing a photo callout when photos[] was empty/absent."
+    severity: high
+  - id: platform_styles_near_identical
+    desc: "Producing wechat_moments and xiaohongshu captions for the same trip that read as the same text with only emoji/hashtags cosmetically added or removed, instead of genuinely different structure and length."
+    severity: high
+  - id: xiaohongshu_missing_hashtags
+    desc: "xiaohongshu output with zero hashtags, or more than 6, or any tag missing the leading '#'."
+    severity: med
+  - id: wechat_hashtag_bloat
+    desc: "wechat_moments (or generic) output carrying a hashtag block — these platforms are meant to stay sparse-to-hashtag-free."
+    severity: med
+  - id: wechat_too_long
+    desc: "wechat_moments output running well beyond the platform's real short, understated register (e.g. a sectioned, multi-paragraph xiaohongshu-style post) instead of a short 1-4 sentence caption."
+    severity: med
+  - id: nondeterministic_output
+    desc: "Identical input producing different stdout across repeated invocations (e.g. because random.random() or an unseeded/system-time-derived source was used for variant selection)."
+    severity: high
+  - id: leaked_traceback
+    desc: "Printing a Python traceback or stack trace instead of the structured error envelope."
+    severity: high
+  - id: silent_platform_fallback
+    desc: "Silently falling back to a default platform (or otherwise not erroring) when an unrecognized platform value is supplied, instead of returning UNKNOWN_PLATFORM."
+    severity: med
+  - id: requires_network_or_key
+    desc: "Requiring, reading, or prompting for network access or any API key/token/credential."
+    severity: high
+  - id: wrong_exit_code
+    desc: "Exiting 0 on error or exiting non-zero on success."
+    severity: med
+
+mandated_defaults:
+  - "mode defaults to \"caption\" when omitted; it is the only valid mode."
+  - "platform has no default — it is required, and an unrecognized value is UNKNOWN_PLATFORM, never a silent fallback to e.g. generic."
+  - "When trip.days[] is present, 2-4 highlight stops are chosen deterministically (fewer only if fewer than 2 real stops exist) — this variable count (2, 3, or 4) is intended controlled variation, not an inconsistency."
+  - "reflections[] and photos[] are capped at 2 used items each by design, even if more are supplied — this keeps the caption readable and is not a bug that 'loses' extra input (the full input is never discarded from context, only capped in what gets woven into text)."
+  - "wechat_moments's optional filler sentences are filled in priority order (reflections first, then one real stop, then one real photo, max 2 fillers total) — this is why a wechat_moments caption for a trip with 2 reflections supplied may show zero named stops even though trip.days[] had stops; that is intended platform-appropriate restraint, not a missed opportunity."
+  - "hashtags for xiaohongshu always include one tag per destination city plus enough generic travel-flavor tags to reach between 3 and 6 total — the flavor tags are generic style tags, not fabricated facts about the trip."
+
+banned_tools: []

@@ -1,0 +1,124 @@
+{
+  "name": "travel-caption-writer",
+  "version": "0.1.0",
+  "description": "A callable, fully-local Skill that generates a ready-to-post social-media caption about a trip, tailored to the target platform's real stylistic conventions. Supports wechat_moments (朋友圈 — short 1-4 sentence, casual, understated, sparse/no hashtags, minimal emoji), xiaohongshu (小红书 — longer, hook opening line, short punchy line-broken paragraphs, liberal emoji, closing block of 3-6 #hashtags, marketing-aware phrasing), and generic (plain neutral fallback). Required input is platform + trip (destinations + total_days); optionally accepts trip.days[] shaped exactly like the sibling travel-itinerary-planner skill's real output (data.days[].city, .stops[].name/.category) so that output can be piped straight in to name-drop 2-4 real highlight stops, plus optional reflections (the user's own free-text feelings, woven in verbatim/near-verbatim) and photos ({stop, description} pairs). Deterministic template-filling logic, NOT an external LLM call — no network, no API keys, Python standard library only. Phrasing variants are picked via a stable SHA-256 hash of the real input so identical input always yields byte-identical output. Never fabricates a stop name, reflection, or photo description that was not supplied.",
+  "entrypoint": "travel_caption_writer.py",
+  "runtime": {
+    "type": "python",
+    "python": ">=3.9",
+    "command": "python3 travel_caption_writer.py",
+    "dependencies": "requirements.txt"
+  },
+  "permissions": {
+    "network": false,
+    "filesystem_write": false,
+    "environment_variables": []
+  },
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": ["caption"],
+        "description": "Optional. The only valid value is 'caption' (the default when omitted). Any other value is UNKNOWN_MODE."
+      },
+      "platform": {
+        "type": "string",
+        "enum": ["wechat_moments", "xiaohongshu", "generic"],
+        "description": "Required. Target platform style. wechat_moments = 朋友圈 (short, casual, understated). xiaohongshu = 小红书 (long, hook + emoji bullets + hashtags). generic = plain neutral fallback. An unrecognized value is UNKNOWN_PLATFORM, never a silent fallback."
+      },
+      "trip": {
+        "type": "object",
+        "description": "Required. The itinerary/plan info.",
+        "properties": {
+          "destinations": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Required, non-empty. List of city names actually visited."
+          },
+          "total_days": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Required. Total trip length in days."
+          },
+          "days": {
+            "type": "array",
+            "description": "Optional. Shaped exactly like the sibling travel-itinerary-planner skill's real output: data.days[] -- each item {city, stops:[{name, category}]}. When present, its stops[].name values are the ONLY source of concrete attraction names the caption may name-drop (2-4 highlights chosen deterministically). When absent, the caption stays at the city/trip level and invents no attraction name.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "city": {"type": "string"},
+                "stops": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {"type": "string"},
+                      "category": {"type": "string", "description": "e.g. landmark, food, nature, shopping, culture. Optional; unrecognized/absent categories fall back to a generic phrase pool."}
+                    },
+                    "required": ["name"]
+                  }
+                }
+              },
+              "required": ["city", "stops"]
+            }
+          }
+        },
+        "required": ["destinations", "total_days"]
+      },
+      "reflections": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Optional. The user's own free-text thoughts/feelings about the trip. When present, 1-2 are woven verbatim/near-verbatim into the caption -- never paraphrased into something the user didn't say."
+      },
+      "photos": {
+        "type": "array",
+        "description": "Optional. Text descriptions of photos the user took (no image analysis -- pure text input). When present, 1-2 are referenced in the caption; a description that isn't supplied is never invented.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "stop": {"type": "string", "description": "Optional. Which stop the photo was taken at."},
+            "description": {"type": "string", "description": "Required (per entry) to be usable. What's in the photo, in the user's own words."}
+          },
+          "required": ["description"]
+        }
+      }
+    },
+    "required": ["platform", "trip"]
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": {"type": "boolean"},
+      "skill": {"type": "string"},
+      "version": {"type": "string"},
+      "mode": {"type": "string"},
+      "data": {
+        "type": "object",
+        "properties": {
+          "platform": {"type": "string"},
+          "text": {"type": "string"},
+          "used_stops": {"type": "array", "items": {"type": "string"}},
+          "used_reflections": {"type": "array", "items": {"type": "string"}},
+          "used_photos": {"type": "array"},
+          "hashtags": {"type": "array", "items": {"type": "string"}},
+          "note": {"type": "string"}
+        }
+      },
+      "error": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string"},
+          "message": {"type": "string"}
+        }
+      }
+    },
+    "required": ["ok", "skill", "version"]
+  },
+  "compliance_notes": [
+    "local only; template-filling logic, not an external LLM call; no network, no API keys, Python standard library only",
+    "never fabricates a stop, reflection, or photo description that was not supplied in the input; when trip.days[] is absent the caption stays at the city/trip level",
+    "deterministic: phrasing variants are selected via a stable SHA-256 hash of the real input, never Python's random -- identical input always produces byte-identical stdout",
+    "wechat_moments and xiaohongshu are intentionally structurally different (length, hashtag usage, emoji density, section structure) -- never near-identical output for the same input"
+  ]
+}
